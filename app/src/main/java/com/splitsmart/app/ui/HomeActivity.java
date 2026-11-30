@@ -19,18 +19,21 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.button.MaterialButton;
 import com.splitsmart.app.R;
 import com.splitsmart.app.business.AccountManager;
 import com.splitsmart.app.business.ActivityManager;
 import com.splitsmart.app.business.FriendManager;
 import com.splitsmart.app.business.GroupManager;
+import com.splitsmart.app.business.ReminderManager;
 import com.splitsmart.app.business.RequestManager;
 import com.splitsmart.app.databinding.ActivityHomeBinding;
 import com.splitsmart.app.model.ActivityItem;
 import com.splitsmart.app.model.ActivityKind;
 import com.splitsmart.app.model.FriendBalance;
 import com.splitsmart.app.model.Group;
+import com.splitsmart.app.model.IncomingReminder;
 import com.splitsmart.app.model.IncomingRequest;
 import com.splitsmart.app.model.RequestType;
 import com.splitsmart.app.model.TransactionType;
@@ -47,6 +50,7 @@ public class HomeActivity extends AppCompatActivity {
     private final FriendManager friendManager = FriendManager.getInstance();
     private final ActivityManager activityManager = ActivityManager.getInstance();
     private final RequestManager requestManager = RequestManager.getInstance();
+    private final ReminderManager reminderManager = ReminderManager.getInstance();
     private final AccountManager accountManager = AccountManager.getInstance();
 
     private final GroupAdapter groupsAdapter = new GroupAdapter(group ->
@@ -54,6 +58,8 @@ public class HomeActivity extends AppCompatActivity {
     private final FriendAdapter friendsAdapter = new FriendAdapter();
     private final RequestAdapter requestsAdapter = new RequestAdapter(this::acceptRequest, this::denyRequest);
     private final ActivityAdapter activityAdapter = new ActivityAdapter(this::openActivityItem);
+
+    private final ReminderAdapter remindersAdapter = new ReminderAdapter(this::toggleReminder);
 
     private int currentTab = R.id.nav_groups;
 
@@ -76,6 +82,8 @@ public class HomeActivity extends AppCompatActivity {
         binding.rvRequests.setAdapter(requestsAdapter);
         binding.rvActivity.setLayoutManager(new LinearLayoutManager(this));
         binding.rvActivity.setAdapter(activityAdapter);
+        binding.rvReminders.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvReminders.setAdapter(remindersAdapter);
 
         binding.btnProfile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
         binding.fabCreate.setOnClickListener(v -> onFabClick());
@@ -100,7 +108,9 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (binding != null) refreshCurrentTab();
+        if (binding == null) return;
+        refreshCurrentTab();
+        if (currentTab != R.id.nav_reminders) refreshReminderBadge();
     }
 
     private void onFabClick() {
@@ -117,6 +127,7 @@ public class HomeActivity extends AppCompatActivity {
         binding.panelFriends.setVisibility(tabId == R.id.nav_friends ? View.VISIBLE : View.GONE);
         binding.panelRequests.setVisibility(tabId == R.id.nav_requests ? View.VISIBLE : View.GONE);
         binding.panelActivity.setVisibility(tabId == R.id.nav_activity ? View.VISIBLE : View.GONE);
+        binding.panelReminders.setVisibility(tabId == R.id.nav_reminders ? View.VISIBLE : View.GONE);
 
         if (tabId == R.id.nav_groups) {
             binding.tvHeaderTitle.setText(R.string.your_groups);
@@ -136,6 +147,10 @@ public class HomeActivity extends AppCompatActivity {
             binding.tvHeaderTitle.setText(R.string.your_activity);
             binding.tvHeaderSubtitle.setText(R.string.activity_subtitle);
             binding.fabCreate.hide();
+        } else if (tabId == R.id.nav_reminders) {
+            binding.tvHeaderTitle.setText(R.string.your_reminders);
+            binding.tvHeaderSubtitle.setText(R.string.reminders_subtitle);
+            binding.fabCreate.hide();
         }
         refreshCurrentTab();
     }
@@ -145,6 +160,7 @@ public class HomeActivity extends AppCompatActivity {
         else if (currentTab == R.id.nav_friends) loadFriends();
         else if (currentTab == R.id.nav_requests) loadRequests();
         else if (currentTab == R.id.nav_activity) loadActivity();
+        else if (currentTab == R.id.nav_reminders) loadReminders();
     }
 
     private void showError(String message) {
@@ -213,6 +229,44 @@ public class HomeActivity extends AppCompatActivity {
             activityAdapter.submit(items);
             binding.tvEmptyActivity.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         }, this::showError);
+    }
+
+    private void loadReminders() {
+        binding.progress.setVisibility(View.VISIBLE);
+        UiUtils.launchIo(this, reminderManager::listReceived, reminders -> {
+            binding.progress.setVisibility(View.GONE);
+            remindersAdapter.submit(reminders);
+            binding.tvEmptyReminders.setVisibility(reminders.isEmpty() ? View.VISIBLE : View.GONE);
+            int unread = 0;
+            for (IncomingReminder item : reminders) {
+                if (!item.getReminder().isRead()) unread++;
+            }
+            showReminderBadge(unread);
+        }, this::showError);
+    }
+
+    /** The badge is a hint: if it can't load, the Reminders tab itself reports the error. */
+    private void refreshReminderBadge() {
+        UiUtils.launchIo(this, reminderManager::countUnread, this::showReminderBadge, message -> { });
+    }
+
+    private void showReminderBadge(int unread) {
+        if (unread == 0) {
+            binding.bottomNav.removeBadge(R.id.nav_reminders);
+            return;
+        }
+        BadgeDrawable badge = binding.bottomNav.getOrCreateBadge(R.id.nav_reminders);
+        badge.setNumber(unread);
+        badge.setBackgroundColor(ContextCompat.getColor(this, R.color.error));
+        badge.setBadgeTextColor(ContextCompat.getColor(this, R.color.on_error));
+    }
+
+    private void toggleReminder(IncomingReminder item) {
+        binding.progress.setVisibility(View.VISIBLE);
+        UiUtils.launchIo(this, () -> {
+            reminderManager.setRead(item.getReminder().getId(), !item.getReminder().isRead());
+            return null;
+        }, ignored -> loadReminders(), this::showError);
     }
 
     private void showAddFriendDialog() {

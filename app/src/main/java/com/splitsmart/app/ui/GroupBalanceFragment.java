@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.splitsmart.app.R;
 import com.splitsmart.app.business.AccountManager;
 import com.splitsmart.app.business.BalanceManager;
+import com.splitsmart.app.business.ReminderManager;
 import com.splitsmart.app.data.UserRepository;
 import com.splitsmart.app.databinding.ActivityBalanceBinding;
 import com.splitsmart.app.model.User;
@@ -32,6 +33,7 @@ public class GroupBalanceFragment extends GroupTabFragment {
     private UiTask loading;
     private final BalanceManager balanceManager = BalanceManager.getInstance();
     private final AccountManager accountManager = AccountManager.getInstance();
+    private final ReminderManager reminderManager = ReminderManager.getInstance();
     private final UserRepository userRepository = UserRepository.getInstance();
     private final Map<String, String> names = new HashMap<>();
     private final List<BalanceManager.PairBalance> items = new ArrayList<>();
@@ -62,6 +64,10 @@ public class GroupBalanceFragment extends GroupTabFragment {
                     : balance.getFromUserId().equals(me) ? R.color.error
                     : R.color.text_primary;
             holder.amount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), color));
+            boolean owedToMe = balance.getToUserId().equals(me);
+            holder.remind.setVisibility(owedToMe ? View.VISIBLE : View.GONE);
+            holder.remind.setContentDescription(getString(R.string.remind_person, from));
+            holder.remind.setOnClickListener(owedToMe ? v -> confirmReminder(balance) : null);
         }
     };
 
@@ -134,6 +140,26 @@ public class GroupBalanceFragment extends GroupTabFragment {
         });
     }
 
+    private void confirmReminder(BalanceManager.PairBalance balance) {
+        String name = nameOf(balance.getFromUserId());
+        UiUtils.confirm(requireContext(), getString(R.string.remind_person, name),
+                getString(R.string.remind_confirm, name, UiUtils.formatMoney(balance.getAmount())),
+                () -> sendReminder(balance.getFromUserId()));
+    }
+
+    private void sendReminder(String toUserId) {
+        if (binding == null) return;
+        String groupId = getGroupId();
+        binding.progress.setVisibility(View.VISIBLE);
+        UiUtils.loadData(this, () -> reminderManager.sendReminder(groupId, toUserId), reminder -> {
+            binding.progress.setVisibility(View.GONE);
+            UiUtils.toast(requireContext(), getString(R.string.reminder_sent));
+        }, message -> {
+            binding.progress.setVisibility(View.GONE);
+            UiUtils.toast(requireContext(), message);
+        });
+    }
+
     /** Shows an amount in its semantic color, or muted when it is zero. */
     private void showTotal(TextView view, double amount, int activeColor) {
         view.setText(UiUtils.formatMoney(amount));
@@ -152,12 +178,14 @@ public class GroupBalanceFragment extends GroupTabFragment {
         final TextView avatar;
         final TextView description;
         final TextView amount;
+        final View remind;
 
         BalanceHolder(View view) {
             super(view);
             avatar = view.findViewById(R.id.tvAvatar);
             description = view.findViewById(R.id.tvBalance);
             amount = view.findViewById(R.id.tvBalanceAmount);
+            remind = view.findViewById(R.id.btnRemind);
         }
     }
 }

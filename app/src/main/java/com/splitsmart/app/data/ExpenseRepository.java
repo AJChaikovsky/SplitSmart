@@ -53,7 +53,11 @@ public class ExpenseRepository {
         return expenses;
     }
 
+    /** Deletes the expense. Its receipts go first: the rules need the expense, and Firestore keeps orphans. */
     public void delete(String id) {
+        for (String receiptId : ReceiptRepository.SLOTS) {
+            firestore.deleteDocument(FirestoreManager.receiptsOf(id), receiptId);
+        }
         firestore.deleteDocument(FirestoreManager.COLLECTION_EXPENSES, id);
     }
 

@@ -67,6 +67,31 @@ service cloud.firestore {
         resource.data.creatorId == request.auth.uid
         || isGroupOwner(resource.data.groupId)
       );
+
+      // Receipt images. The three fixed slots enforce the per-expense limit.
+      match /receipts/{receiptId} {
+        function expense() {
+          return get(/databases/$(database)/documents/expenses/$(expenseId)).data;
+        }
+
+        allow read: if signedIn() && isGroupMember(expense().groupId);
+        allow create: if signedIn()
+          && receiptId in ['1', '2', '3']
+          && expense().creatorId == request.auth.uid
+          && isGroupMember(expense().groupId)
+          && request.resource.data.keys().hasOnly(
+              ['id', 'expenseId', 'uploaderId', 'imageBase64', 'createdAt'])
+          && request.resource.data.id == receiptId
+          && request.resource.data.expenseId == expenseId
+          && request.resource.data.uploaderId == request.auth.uid
+          && request.resource.data.imageBase64 is string
+          && request.resource.data.imageBase64.size() <= 819200;
+        allow update: if false;
+        allow delete: if signedIn() && (
+          expense().creatorId == request.auth.uid
+          || isGroupOwner(expense().groupId)
+        );
+      }
     }
 
     match /settlements/{settlementId} {
@@ -131,6 +156,39 @@ service cloud.firestore {
         && request.resource.data.groupId == resource.data.groupId
         && request.resource.data.groupName == resource.data.groupName
         && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    match /reminders/{reminderId} {
+      allow get: if signedIn() && (
+        resource == null
+        || request.auth.uid == resource.data.fromUserId
+        || request.auth.uid == resource.data.toUserId
+      );
+      allow list: if signedIn() && (
+        request.auth.uid == resource.data.fromUserId
+        || request.auth.uid == resource.data.toUserId
+      );
+      // A group member may remind another member of the same group.
+      // (Rules can't total balances; the app checks that the money is really owed.)
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+            ['id', 'groupId', 'groupName', 'fromUserId', 'toUserId', 'amount', 'createdAt', 'read'])
+        && request.resource.data.fromUserId == request.auth.uid
+        && request.resource.data.toUserId != request.auth.uid
+        && request.resource.data.read == false
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && isGroupMember(request.resource.data.groupId)
+        && request.resource.data.toUserId in
+            get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.memberIds
+        && request.resource.data.groupName ==
+            get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.name;
+      // The recipient may only flip read/unread.
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.toUserId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
       allow delete: if false;
     }
   }

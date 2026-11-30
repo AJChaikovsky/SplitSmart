@@ -16,4 +16,8 @@
         android:id="@+id/nav_activity"
         android:icon="@drawable/ic_history"
         android:title="@string/tab_activity" />
+    <item
+        android:id="@+id/nav_reminders"
+        android:icon="@drawable/ic_bell"
+        android:title="@string/tab_reminders" />
 </menu>

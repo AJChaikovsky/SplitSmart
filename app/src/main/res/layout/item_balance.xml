@@ -47,5 +47,17 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRemind"
+            app:strokeColor="@color/divider"
+            app:strokeWidth="1dp"
+            style="@style/Widget.SplitSmart.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:minHeight="48dp"
+            android:text="@string/remind"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

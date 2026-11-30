@@ -55,6 +55,33 @@
             android:background="@drawable/background_card"
             android:padding="18dp"
             android:lineSpacingExtra="5dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/receipts"
+            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.SplitSmart.Section"
+            android:textSize="13sp" />
+        <TextView
+            android:id="@+id/tvNoReceipts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/no_receipts"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+            <LinearLayout
+                android:id="@+id/llReceipts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEdit"
             android:layout_width="wrap_content"

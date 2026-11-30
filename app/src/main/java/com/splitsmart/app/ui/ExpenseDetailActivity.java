@@ -1,23 +1,32 @@
 package com.splitsmart.app.ui;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.splitsmart.app.R;
 import com.splitsmart.app.business.AccountManager;
 import com.splitsmart.app.business.ExpenseManager;
+import com.splitsmart.app.business.ReceiptManager;
 import com.splitsmart.app.data.UserRepository;
 import com.splitsmart.app.databinding.ActivityExpenseDetailBinding;
 import com.splitsmart.app.model.Expense;
 import com.splitsmart.app.model.ExpenseShare;
+import com.splitsmart.app.model.Receipt;
 import com.splitsmart.app.model.User;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class ExpenseDetailActivity extends AppCompatActivity {
     private ActivityExpenseDetailBinding binding;
     private final ExpenseManager expenseManager = ExpenseManager.getInstance();
     private final UserRepository userRepository = UserRepository.getInstance();
+    private final ReceiptManager receiptManager = ReceiptManager.getInstance();
     private final AccountManager accountManager = AccountManager.getInstance();
     private String expenseId;
     private Expense expense;
@@ -76,7 +85,10 @@ public class ExpenseDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (binding != null && !expenseId.trim().isEmpty()) load();
+        if (binding != null && !expenseId.trim().isEmpty()) {
+            load();
+            loadReceipts();
+        }
     }
 
     private String nameOf(String uid) {
@@ -111,6 +123,29 @@ public class ExpenseDetailActivity extends AppCompatActivity {
             binding.tvShares.setText(view.shareLines);
             binding.btnEdit.setVisibility(isCreator ? View.VISIBLE : View.GONE);
             binding.btnDelete.setVisibility(isCreator ? View.VISIBLE : View.GONE);
+        }, this::showError);
+    }
+
+    /** Loaded separately so the expense shows without waiting for images. */
+    private void loadReceipts() {
+        UiUtils.launchIo(this, () -> {
+            Map<String, Bitmap> thumbnails = new LinkedHashMap<>();
+            for (Receipt receipt : receiptManager.listReceipts(expenseId)) {
+                thumbnails.put(receipt.getId(), ReceiptImages.decode(receipt.imageBytes(), ReceiptImages.THUMBNAIL_PX));
+            }
+            return thumbnails;
+        }, thumbnails -> {
+            binding.llReceipts.removeAllViews();
+            binding.tvNoReceipts.setVisibility(thumbnails.isEmpty() ? View.VISIBLE : View.GONE);
+            int number = 1;
+            for (Map.Entry<String, Bitmap> entry : thumbnails.entrySet()) {
+                ImageView view = ReceiptImages.thumbnail(this, entry.getValue(),
+                        getString(R.string.receipt_number, number++));
+                view.setOnClickListener(v -> startActivity(new Intent(this, ReceiptViewerActivity.class)
+                        .putExtra(CreateExpenseActivity.EXTRA_EXPENSE_ID, expenseId)
+                        .putExtra(ReceiptViewerActivity.EXTRA_RECEIPT_ID, entry.getKey())));
+                binding.llReceipts.addView(view);
+            }
         }, this::showError);
     }
 

@@ -20,6 +20,12 @@ public class FirestoreManager {
     public static final String COLLECTION_SETTLEMENTS = "settlements";
     public static final String COLLECTION_FRIENDSHIPS = "friendships";
     public static final String COLLECTION_REQUESTS = "requests";
+    public static final String COLLECTION_REMINDERS = "reminders";
+
+    /** Receipts live under their expense, so listing expenses never downloads images. */
+    public static String receiptsOf(String expenseId) {
+        return COLLECTION_EXPENSES + "/" + expenseId + "/receipts";
+    }
 
     private static volatile FirestoreManager instance;
 

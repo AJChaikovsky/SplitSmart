@@ -3,6 +3,8 @@ package com.splitsmart.app.business;
 import com.splitsmart.app.data.ExpenseRepository;
 import com.splitsmart.app.data.FriendRepository;
 import com.splitsmart.app.data.GroupRepository;
+import com.splitsmart.app.data.ReceiptRepository;
+import com.splitsmart.app.data.ReminderRepository;
 import com.splitsmart.app.data.RequestRepository;
 import com.splitsmart.app.data.SettlementRepository;
 import com.splitsmart.app.data.UserRepository;
@@ -30,6 +32,8 @@ class TestBackend {
     final SettlementRepository settlements = new SettlementRepository(db);
     final FriendRepository friends = new FriendRepository(db);
     final RequestRepository requests = new RequestRepository(db);
+    final ReminderRepository reminders = new ReminderRepository(db);
+    final ReceiptRepository receipts = new ReceiptRepository(db);
 
     final AccountManager accounts = new AccountManager(auth, users);
     final BalanceManager balances = new BalanceManager(expenses, settlements);
@@ -41,6 +45,8 @@ class TestBackend {
     final SummaryManager summary = new SummaryManager(expenses, users, groups);
     final FriendManager friendManager =
             new FriendManager(friends, users, groups, expenses, settlements, accounts, balances, requestManager);
+    final ReminderManager reminderManager = new ReminderManager(reminders, groups, users, balances, accounts);
+    final ReceiptManager receiptManager = new ReceiptManager(receipts, expenses, groups, accounts);
     final ActivityManager activity = new ActivityManager(groups, expenses, settlements, users, accounts);
 
     static final String TODAY = "2026-11-06";
