@@ -1,0 +1,22 @@
+{
+  "name": "splitsmart-receipts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "jose": "6.2.19",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "wrangler": "4.169.1"
+  }
+}

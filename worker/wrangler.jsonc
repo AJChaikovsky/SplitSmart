@@ -1,0 +1,14 @@
+{
+  "name": "splitsmart-receipts",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "FIREBASE_PROJECT_ID": "splitsmart-team10" },
+  // ANTHROPIC_API_KEY is a secret: npx wrangler secret put ANTHROPIC_API_KEY
+  "durable_objects": { "bindings": [{ "name": "USAGE", "class_name": "UsageLimiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+  // No request logs: they would include who is splitting what.
+  "observability": { "enabled": false }
+}

@@ -22,6 +22,8 @@ Firestore collections: `users`, `groups`, `expenses` (with a `receipts` subcolle
 
 **Reminders** are sent from the Balances tab to a member who owes you, and received on the Home screen's Reminders tab.
 
+**Split from receipt** reads a receipt photo with Claude Sonnet 5.5 and matches items to people from a typed description; the app does the money math and fills in an Exact split to review. The API key stays on a small Cloudflare Worker (see `worker/README.md`). The button is hidden until `receiptApiUrl` is set in `gradle.properties`.
+
 **Deploy `firestore.rules` before running a build with these features.** Without the new rules, reminders and receipts are denied, and deleting an expense or group fails because receipts are deleted first.
 
 ## Firebase (already configured)
@@ -79,7 +81,7 @@ In Android Studio: right-click `app/src/test` → Run Tests (or Run with Coverag
 
 In Android Studio: right-click `app/src/androidTest` → Run Tests. Note that the Gradle task uninstalls the app when it finishes, so you'll need to log in again afterwards. Running from Android Studio keeps the app installed.
 
-**Test account for black-box tests that sign in.** Tests that need a login (LoginTest, ProfileTest, GroupTest, GroupMembersTest, HomeTabsTest, ReceiptFormTest, RemindersTabTest, and the group/expense/settlement tests) read a test account from instrumentation arguments, so no password is stored in the repo. AJ's tests skip login-dependent cases when no credentials or existing session are available. Max's seeded screen tests require the dedicated test account and fail with a setup message if its credentials are missing.
+**Test account for black-box tests that sign in.** Tests that need a login (LoginTest, ProfileTest, GroupTest, GroupMembersTest, HomeTabsTest, ReceiptFormTest, ReceiptSplitTest, RemindersTabTest, and the group/expense/settlement tests) read a test account from instrumentation arguments, so no password is stored in the repo. AJ's tests skip login-dependent cases when no credentials or existing session are available. Max's seeded screen tests require the dedicated test account and fail with a setup message if its credentials are missing.
 
 - Android Studio: Run → Edit Configurations → your Android Instrumented Tests configuration → Instrumentation arguments → add `testEmail` and `testPassword`.
 - Gradle:

@@ -32,6 +32,7 @@
         <activity android:name=".ui.CreateExpenseActivity" android:exported="false" />
         <activity android:name=".ui.ExpenseDetailActivity" android:exported="false" />
         <activity android:name=".ui.ReceiptViewerActivity" android:exported="false" />
+        <activity android:name=".ui.ReceiptSplitActivity" android:exported="false" />
         <activity android:name=".ui.BalanceActivity" android:exported="false" />
         <activity android:name=".ui.CreateSettlementActivity" android:exported="false" />
         <activity android:name=".ui.HistoryActivity" android:exported="false" />

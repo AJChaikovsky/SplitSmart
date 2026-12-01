@@ -168,6 +168,17 @@
             android:text="@string/add_receipt"
             app:icon="@drawable/ic_receipt" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSplitReceipt"
+            style="@style/Widget.SplitSmart.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:visibility="gone"
+            android:text="@string/split_from_receipt"
+            app:strokeColor="@color/divider"
+            app:strokeWidth="1dp"/>
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

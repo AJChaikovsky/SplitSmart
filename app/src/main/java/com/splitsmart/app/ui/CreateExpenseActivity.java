@@ -1,5 +1,6 @@
 package com.splitsmart.app.ui;
 
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.graphics.Bitmap;
@@ -25,6 +26,7 @@ import com.splitsmart.app.R;
 import com.splitsmart.app.business.ExpenseManager;
 import com.splitsmart.app.business.GroupManager;
 import com.splitsmart.app.business.ReceiptManager;
+import com.splitsmart.app.data.ReceiptApiClient;
 import com.splitsmart.app.data.UserRepository;
 import com.splitsmart.app.databinding.ActivityCreateExpenseBinding;
 import com.splitsmart.app.model.Expense;
@@ -83,6 +85,16 @@ public class CreateExpenseActivity extends AppCompatActivity {
     private boolean preparingReceipt;
     private final ActivityResultLauncher<PickVisualMediaRequest> receiptPicker =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onReceiptPicked);
+
+    private final ActivityResultLauncher<Intent> receiptSplitter = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    pendingSplit = result.getData();
+                    applyReceiptSplit();
+                }
+            });
+    /** A receipt split waiting for the members to load. */
+    private Intent pendingSplit;
 
     /** The saved expense, plus which receipt changes went through and why any did not. */
     private static class SaveResult {
@@ -162,6 +174,8 @@ public class CreateExpenseActivity extends AppCompatActivity {
 
         binding.btnSave.setOnClickListener(v -> save());
         binding.btnAddReceipt.setOnClickListener(v -> pickReceipt());
+        binding.btnSplitReceipt.setVisibility(ReceiptApiClient.isConfigured() ? View.VISIBLE : View.GONE);
+        binding.btnSplitReceipt.setOnClickListener(v -> chooseReceiptToSplit());
         restoredState = savedInstanceState;
         if (restoredState != null) {
             Bundle values = restoredState.getBundle(STATE_SPLIT_VALUES);
@@ -254,6 +268,7 @@ public class CreateExpenseActivity extends AppCompatActivity {
             lockPayerAsParticipant();
             rebuildSplitValueInputs();
             updateSharePreview();
+            applyReceiptSplit();
         }, message -> {
             binding.progress.setVisibility(View.GONE);
             UiUtils.toast(this, message);
@@ -450,6 +465,61 @@ public class CreateExpenseActivity extends AppCompatActivity {
         binding.btnAddReceipt.setEnabled(receiptsLoaded && !saving && !preparingReceipt
                 && receiptCount() < ReceiptManager.MAX_RECEIPTS);
         binding.btnSave.setEnabled(!saving && !preparingReceipt);
+        binding.btnSplitReceipt.setEnabled(!saving && !preparingReceipt && receiptCount() > 0);
+    }
+
+    private void chooseReceiptToSplit() {
+        List<Intent> choices = new ArrayList<>();
+        for (String id : storedReceipts.keySet()) {
+            if (removedReceipts.contains(id)) continue;
+            choices.add(new Intent(this, ReceiptSplitActivity.class)
+                    .putExtra(EXTRA_EXPENSE_ID, editingExpenseId)
+                    .putExtra(ReceiptSplitActivity.EXTRA_RECEIPT_ID, id));
+        }
+        for (String path : draftReceipts) {
+            choices.add(new Intent(this, ReceiptSplitActivity.class)
+                    .putExtra(ReceiptSplitActivity.EXTRA_IMAGE_PATH, path));
+        }
+        for (Intent choice : choices) choice.putExtra(HomeActivity.EXTRA_GROUP_ID, groupId);
+        if (choices.size() == 1) {
+            receiptSplitter.launch(choices.get(0));
+            return;
+        }
+        String[] labels = new String[choices.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = getString(R.string.receipt_number, i + 1);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.choose_receipt)
+                .setItems(labels, (dialog, which) -> receiptSplitter.launch(choices.get(which)))
+                .show();
+    }
+
+    /** Fills the form as an Exact split. The user still reviews and saves it. */
+    private void applyReceiptSplit() {
+        if (pendingSplit == null || members.isEmpty()) return;
+        List<String> ids = pendingSplit.getStringArrayListExtra(ReceiptSplitActivity.RESULT_USERS);
+        long[] cents = pendingSplit.getLongArrayExtra(ReceiptSplitActivity.RESULT_CENTS);
+        long total = pendingSplit.getLongExtra(ReceiptSplitActivity.RESULT_TOTAL, 0);
+        String merchant = pendingSplit.getStringExtra(ReceiptSplitActivity.RESULT_MERCHANT);
+        pendingSplit = null;
+        if (ids == null || cents == null || ids.size() != cents.length) return;
+
+        if (UiUtils.text(binding.etTitle).trim().isEmpty() && merchant != null) binding.etTitle.setText(merchant);
+        binding.etAmount.setText(ReceiptSplitActivity.dollars(total));
+        String payerId = currentPayerId();
+        for (Map.Entry<String, CheckBox> entry : participantChecks.entrySet()) {
+            entry.getValue().setChecked(ids.contains(entry.getKey()) || entry.getKey().equals(payerId));
+        }
+        // After the checkboxes, which rebuild the inputs and would use these up too early.
+        pendingSplitValues.clear();
+        for (String id : participantChecks.keySet()) {
+            int index = ids.indexOf(id);
+            pendingSplitValues.put(id, ReceiptSplitActivity.dollars(index < 0 ? 0 : cents[index]));
+        }
+        binding.spSplitMethod.setSelection(SplitMethod.EXACT.ordinal());
+        rebuildSplitValueInputs();
+        updateSharePreview();
+        UiUtils.toast(this, getString(selectedParticipants().size() < 2
+                ? R.string.split_needs_two : R.string.split_filled));
     }
 
     private void pickReceipt() {
