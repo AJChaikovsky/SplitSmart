@@ -24,7 +24,9 @@ Firestore collections: `users`, `groups`, `expenses` (with a `receipts` subcolle
 
 **Split from receipt** reads a receipt photo with Claude Sonnet 5.5 and matches items to people from a typed description; the app does the money math and fills in an Exact split to review. The API key stays on a small Cloudflare Worker (see `worker/README.md`). The button is hidden until `receiptApiUrl` is set in `gradle.properties`.
 
-**Deploy `firestore.rules` before running a build with these features.** Without the new rules, reminders and receipts are denied, and deleting an expense or group fails because receipts are deleted first.
+The rules for these features are in `firestore.rules` and were published on 2026-11-30. Publish the file again after changing it; without these rules, reminders and receipts are denied, and deleting an expense or group fails because receipts are deleted first.
+
+Feature summaries for the group document: [docs/new-features.md](docs/new-features.md).
 
 ## Firebase (already configured)
 
